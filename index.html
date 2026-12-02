@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InvoiceFast - Free Invoice Generator for Freelancers</title>
+<meta name="description" content="Create professional invoices and estimates right in your browser. No account, no upload, nothing saved but on your own device.">
+<link rel="stylesheet" href="style.css">
+<script src="vl-config.js"></script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">
+      <span class="brand-mark">IF</span>
+      <span class="brand-name">InvoiceFast</span>
+    </div>
+    <p class="tagline">Make an invoice in two minutes. Nothing leaves your browser.</p>
+  </div>
+  <button id="buy-btn" class="buy-btn" hidden type="button">Unlock Pro templates</button>
+</header>
+
+<main class="layout">
+
+  <section class="form-pane" aria-label="Invoice details">
+
+    <div class="pane-block">
+      <h2>Your business</h2>
+      <label>Business name
+        <input type="text" id="businessName" placeholder="Jordan Rivera Design">
+      </label>
+      <div class="field-row">
+        <label>Email
+          <input type="email" id="businessEmail" placeholder="you@example.com">
+        </label>
+        <label>Phone
+          <input type="text" id="businessPhone" placeholder="(555) 010-0100">
+        </label>
+      </div>
+      <label>Address
+        <textarea id="businessAddress" rows="2" placeholder="123 Main St, Springfield"></textarea>
+      </label>
+    </div>
+
+    <div class="pane-block">
+      <h2>Bill to</h2>
+      <label>Client name
+        <input type="text" id="clientName" placeholder="Acme Co.">
+      </label>
+      <label>Client email
+        <input type="email" id="clientEmail" placeholder="billing@acme.com">
+      </label>
+      <label>Client address
+        <textarea id="clientAddress" rows="2" placeholder="456 Market St, Metropolis"></textarea>
+      </label>
+
+      <div class="pro-box" id="saved-clients-box">
+        <div class="pro-box-head">
+          <strong>Saved clients</strong>
+          <span class="pro-tag">Pro</span>
+        </div>
+        <div id="saved-clients-locked" class="locked-note">
+          Save repeat clients and fill their details in one click after you upgrade.
+        </div>
+        <div id="saved-clients-unlocked" hidden>
+          <select id="clientSelect">
+            <option value="">Choose a saved client...</option>
+          </select>
+          <div class="button-row">
+            <button type="button" id="saveClientBtn">Save current client</button>
+            <button type="button" id="deleteClientBtn">Delete selected</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane-block">
+      <h2>Invoice details</h2>
+      <div class="field-row">
+        <label>Invoice #
+          <input type="text" id="invoiceNumber" placeholder="INV-0001">
+        </label>
+        <label>Currency symbol
+          <input type="text" id="currency" placeholder="$" maxlength="3">
+        </label>
+      </div>
+      <div class="field-row">
+        <label>Issue date
+          <input type="date" id="issueDate">
+        </label>
+        <label>Due date
+          <input type="date" id="dueDate">
+        </label>
+      </div>
+    </div>
+
+    <div class="pane-block">
+      <h2>Line items</h2>
+      <div id="items-editor"></div>
+      <button type="button" id="addItemBtn" class="add-item-btn">+ Add line item</button>
+      <label class="tax-label">Tax rate (%)
+        <input type="number" id="taxPercent" min="0" step="0.01" placeholder="0">
+      </label>
+    </div>
+
+    <div class="pane-block">
+      <h2>Notes &amp; terms</h2>
+      <textarea id="notes" rows="3" placeholder="Thank you for your business. Payment due within 14 days."></textarea>
+    </div>
+
+    <div class="pane-block">
+      <h2>Template</h2>
+      <div class="pro-box" id="template-box">
+        <div class="pro-box-head">
+          <strong>Logo and color theme</strong>
+          <span class="pro-tag">Pro</span>
+        </div>
+        <div id="template-locked" class="locked-note">
+          Upgrade to add your logo and pick a color theme for the printed invoice.
+        </div>
+        <div id="template-unlocked" hidden>
+          <label>Logo image
+            <input type="file" id="logoInput" accept="image/png,image/jpeg,image/svg+xml">
+          </label>
+          <button type="button" id="removeLogoBtn">Remove logo</button>
+          <div class="theme-row" id="theme-row">
+            <button type="button" class="theme-swatch" data-theme="slate" aria-label="Slate theme"></button>
+            <button type="button" class="theme-swatch" data-theme="blue" aria-label="Blue theme"></button>
+            <button type="button" class="theme-swatch" data-theme="green" aria-label="Green theme"></button>
+            <button type="button" class="theme-swatch" data-theme="plum" aria-label="Plum theme"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <section class="preview-pane" aria-label="Invoice preview">
+    <div class="preview-toolbar">
+      <button type="button" id="print-btn">Save as PDF / Print</button>
+      <button type="button" id="clearBtn" class="ghost-btn">Clear form</button>
+    </div>
+
+    <div id="invoice-preview" class="invoice theme-slate">
+      <div class="invoice-head">
+        <div class="invoice-head-left">
+          <img id="logo-preview" class="logo-preview" hidden alt="Business logo">
+          <div id="prev-businessName" class="prev-business-name">Your business name</div>
+          <div id="prev-businessAddress" class="prev-muted"></div>
+          <div id="prev-businessContact" class="prev-muted"></div>
+        </div>
+        <div class="invoice-head-right">
+          <div class="invoice-title">INVOICE</div>
+          <div id="prev-invoiceNumber" class="prev-muted"></div>
+          <div class="date-grid">
+            <span>Issued</span><span id="prev-issueDate">-</span>
+            <span>Due</span><span id="prev-dueDate">-</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bill-to">
+        <div class="bill-to-label">Bill to</div>
+        <div id="prev-clientName" class="prev-client-name">Client name</div>
+        <div id="prev-clientAddress" class="prev-muted"></div>
+        <div id="prev-clientEmail" class="prev-muted"></div>
+      </div>
+
+      <table class="items-table">
+        <thead>
+          <tr><th>Description</th><th>Qty</th><th>Rate</th><th>Amount</th></tr>
+        </thead>
+        <tbody id="prev-items"></tbody>
+      </table>
+
+      <div class="totals">
+        <div class="totals-row"><span>Subtotal</span><span id="prev-subtotal">0.00</span></div>
+        <div class="totals-row"><span id="prev-tax-label">Tax</span><span id="prev-tax">0.00</span></div>
+        <div class="totals-row total-row"><span>Total</span><span id="prev-total">0.00</span></div>
+      </div>
+
+      <div class="notes-block">
+        <div id="prev-notes"></div>
+      </div>
+
+      <div class="invoice-footer" id="invoice-watermark">
+        Made with InvoiceFast - free invoice tool
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div id="ad-slot" class="ad-slot" hidden></div>
+
+<footer class="site-footer">
+  <p>InvoiceFast runs entirely in your browser. We do not collect, store or transmit your invoice, client or business data; it stays on your device in local storage only.</p>
+  <p>&copy; <span id="year"></span> InvoiceFast</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
