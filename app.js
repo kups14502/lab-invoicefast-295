@@ -4,6 +4,9 @@
   var STORAGE_KEY = "invoicefast_draft";
   var CLIENTS_KEY = "invoicefast_clients";
   var PRO_KEY = "invoicefast_pro";
+  // Pro unlocks only through the buyer's link (?key=...): the SHA-256 of that key must equal PRO_HASH.
+  // The key itself is never in the site. Do not add any other unlock.
+  var PRO_HASH = "64cf863f71f350407d20d70b43805da59beabb40fd04a5c60dab5ec78d09afdc";
 
   function todayStr() {
     return new Date().toISOString().slice(0, 10);
@@ -31,7 +34,8 @@
   }
 
   var state = loadDraft();
-  var isPro = checkProStatus();
+  var unlockKey = takeUnlockKey();
+  var isPro = hasStoredPro();
 
   function loadDraft() {
     try {
@@ -56,21 +60,57 @@
     }
   }
 
-  function checkProStatus() {
+  function takeUnlockKey() {
     try {
       var params = new URLSearchParams(window.location.search);
-      if (params.get("pro") === "1") {
-        localStorage.setItem(PRO_KEY, "1");
-        params.delete("pro");
-        params.delete("session_id");
-        var newQuery = params.toString();
-        var newUrl = window.location.pathname + (newQuery ? "?" + newQuery : "");
-        window.history.replaceState({}, "", newUrl);
-      }
-      return localStorage.getItem(PRO_KEY) === "1";
+      var key = params.get("key");
+      if (key === null) return "";
+      params.delete("key");
+      params.delete("session_id");
+      var newQuery = params.toString();
+      var newUrl = window.location.pathname + (newQuery ? "?" + newQuery : "") + window.location.hash;
+      window.history.replaceState({}, "", newUrl);
+      return key;
+    } catch (e) {
+      return "";
+    }
+  }
+
+  function hasStoredPro() {
+    try {
+      return localStorage.getItem(PRO_KEY) === PRO_HASH;
     } catch (e) {
       return false;
     }
+  }
+
+  function sha256Hex(text) {
+    if (!window.crypto || !window.crypto.subtle || !window.TextEncoder) {
+      return Promise.reject(new Error("SubtleCrypto unavailable"));
+    }
+    return window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+        return ("0" + b.toString(16)).slice(-2);
+      }).join("");
+    });
+  }
+
+  function unlockFromKey(key) {
+    if (!key || isPro) return;
+    sha256Hex(key).then(function (hex) {
+      if (hex !== PRO_HASH) return;
+      try {
+        localStorage.setItem(PRO_KEY, PRO_HASH);
+      } catch (e) {
+        /* storage unavailable: Pro for this visit only */
+      }
+      isPro = true;
+      wireProFeatures();
+      el("buy-btn").hidden = true;
+      renderPreview();
+    }, function () {
+      /* no SubtleCrypto (old browser or a page not on https): stay Free */
+    });
   }
 
   function loadClients() {
@@ -436,6 +476,7 @@
     wireAnalytics();
     wireAds();
     renderPreview();
+    unlockFromKey(unlockKey);
   }
 
   if (document.readyState === "loading") {
